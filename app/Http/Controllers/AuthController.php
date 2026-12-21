@@ -16,7 +16,7 @@ use Tymon\JWTAuth\Facades\JWTAuth;
  * Implements the stateless JWT authentication contract:
  * - register: hash password, create user record, return user without password
  * - login: validate credentials, issue JWT access token + refresh token
- * - refresh: issue a new access token from a refresh token
+ * - refresh: issue a new access token from a valid token
  * - logout: revoke the current token
  * - me: return the current authenticated user profile
  *
@@ -74,9 +74,20 @@ class AuthController extends Controller
             return response()->json(['error' => 'Invalid credentials.'], 401);
         }
 
+        $user = JWTAuth::user();
+
+        // The access token uses the configured `ttl` (config/jwt.php).
+        $accessToken = $token;
+
+        // The refresh token lives longer, per `refresh_ttl`.
+        JWTAuth::factory()->setTTL((int) config('jwt.refresh_ttl'));
+        $refreshToken = JWTAuth::fromUser($user);
+        JWTAuth::factory()->setTTL((int) config('jwt.ttl'));
+
         return response()->json([
-            'user' => auth()->user()->only(['id', 'name', 'email']),
-            'token' => $token,
+            'user' => $user->only(['id', 'name', 'email']),
+            'access_token' => $accessToken,
+            'refresh_token' => $refreshToken,
         ]);
     }
 
@@ -85,7 +96,9 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        return response()->json(auth()->user()->only(['id', 'name', 'email']));
+        return response()->json([
+            'user' => JWTAuth::user()->only(['id', 'name', 'email']),
+        ]);
     }
 
     /**
@@ -100,7 +113,7 @@ class AuthController extends Controller
         }
 
         return response()->json([
-            'token' => $token,
+            'access_token' => $token,
         ]);
     }
 
