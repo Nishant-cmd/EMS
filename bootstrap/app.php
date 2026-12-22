@@ -22,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->append(CorsMiddleware::class);
+
+        $middleware->redirectGuestsTo(
+            fn (Request $request): ?string => ($request->is('api/*') || $request->expectsJson()) ? null : route('login'),
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
