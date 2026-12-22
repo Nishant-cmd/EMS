@@ -12,10 +12,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // Public authentication routes
     Route::post('/register', [AuthController::class, 'register'])->name('register');
     Route::post('/login', [AuthController::class, 'login'])->name('login');
+    Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');
 
     // Protected authentication routes (require a valid JWT)
     Route::middleware('auth:api')->group(function () {
-        Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
     });

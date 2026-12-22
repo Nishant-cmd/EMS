@@ -41,9 +41,9 @@ class AuthController extends Controller
         }
 
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'name' => $request->string('name')->toString(),
+            'email' => $request->string('email')->toString(),
+            'password' => Hash::make($request->string('password')->toString()),
         ]);
 
         $token = JWTAuth::fromUser($user);
@@ -69,20 +69,27 @@ class AuthController extends Controller
         }
 
         $credentials = $request->only('email', 'password');
+        $accessTtl = (int) config('jwt.ttl', 15);
+        $refreshTtl = (int) config('jwt.refresh_ttl', 10080);
 
-        if (! $token = JWTAuth::attempt($credentials)) {
+        JWTAuth::factory()->setTTL($accessTtl);
+
+        if (! $accessToken = JWTAuth::attempt($credentials)) {
             return response()->json(['error' => 'Invalid credentials.'], 401);
         }
 
         $user = JWTAuth::user();
 
-        // The access token uses the configured `ttl` (config/jwt.php).
-        $accessToken = $token;
+        if (! $user instanceof User) {
+            return response()->json(['error' => 'Invalid credentials.'], 401);
+        }
 
-        // The refresh token lives longer, per `refresh_ttl`.
-        JWTAuth::factory()->setTTL((int) config('jwt.refresh_ttl'));
-        $refreshToken = JWTAuth::fromUser($user);
-        JWTAuth::factory()->setTTL((int) config('jwt.ttl'));
+        try {
+            JWTAuth::factory()->setTTL($refreshTtl);
+            $refreshToken = JWTAuth::fromUser($user);
+        } finally {
+            JWTAuth::factory()->setTTL($accessTtl);
+        }
 
         return response()->json([
             'user' => $user->only(['id', 'name', 'email']),
@@ -96,8 +103,14 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return response()->json(['error' => 'Unauthenticated.'], 401);
+        }
+
         return response()->json([
-            'user' => JWTAuth::user()->only(['id', 'name', 'email']),
+            'user' => $user->only(['id', 'name', 'email']),
         ]);
     }
 
@@ -106,9 +119,18 @@ class AuthController extends Controller
      */
     public function refresh(Request $request): JsonResponse
     {
+        $accessTtl = (int) config('jwt.ttl', 15);
+
         try {
-            $token = JWTAuth::parseToken()->refresh();
-        } catch (JWTException $e) {
+            JWTAuth::factory()->setTTL($accessTtl);
+
+            $refreshToken = $request->input('refresh_token');
+            if (is_string($refreshToken) && $refreshToken !== '' && ! $request->bearerToken()) {
+                $token = JWTAuth::setToken($refreshToken)->refresh();
+            } else {
+                $token = JWTAuth::parseToken()->refresh();
+            }
+        } catch (JWTException) {
             return response()->json(['error' => 'Token could not be refreshed.'], 401);
         }
 
@@ -124,7 +146,8 @@ class AuthController extends Controller
     {
         try {
             JWTAuth::parseToken()->invalidate();
-        } catch (JWTException $e) {
+            auth('api')->logout();
+        } catch (JWTException) {
             return response()->json(['error' => 'Failed to log out.'], 401);
         }
 
