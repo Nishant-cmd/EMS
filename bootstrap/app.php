@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CorsMiddleware;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ValidateInputMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->append(CorsMiddleware::class);
+
+        $middleware->alias([
+            'validate.input' => ValidateInputMiddleware::class,
+        ]);
 
         $middleware->redirectGuestsTo(
             fn (Request $request): ?string => ($request->is('api/*') || $request->expectsJson()) ? null : route('login'),
