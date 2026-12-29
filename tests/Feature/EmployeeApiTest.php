@@ -12,7 +12,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\withToken;
 
 beforeEach(function () {
-    $this->user = User::factory()->create([
+    $this->user = User::factory()->admin()->create([
         'password' => Hash::make('password'),
     ]);
     $this->token = JWTAuth::fromUser($this->user);
