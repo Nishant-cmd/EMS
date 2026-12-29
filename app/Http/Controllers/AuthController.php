@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,12 +45,13 @@ class AuthController extends Controller
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
             'password' => Hash::make($request->string('password')->toString()),
+            'role' => UserRole::Employee,
         ]);
 
         $token = JWTAuth::fromUser($user);
 
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email']),
+            'user' => $this->serializeUser($user),
             'token' => $token,
         ], 201);
     }
@@ -92,7 +94,7 @@ class AuthController extends Controller
         }
 
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email']),
+            'user' => $this->serializeUser($user),
             'access_token' => $accessToken,
             'refresh_token' => $refreshToken,
         ]);
@@ -110,7 +112,7 @@ class AuthController extends Controller
         }
 
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email']),
+            'user' => $this->serializeUser($user),
         ]);
     }
 
@@ -152,5 +154,20 @@ class AuthController extends Controller
         }
 
         return response()->json(['message' => 'Successfully logged out.']);
+    }
+
+    /**
+     * Format user profile data without exposing sensitive fields.
+     *
+     * @return array{id: int, name: string, email: string, role: string}
+     */
+    private function serializeUser(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role->value,
+        ];
     }
 }
