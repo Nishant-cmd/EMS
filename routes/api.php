@@ -15,19 +15,34 @@ Route::prefix('v1')->name('api.v1.')->middleware('validate.input')->group(functi
     Route::post('/login', [AuthController::class, 'login'])->name('login');
     Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');
 
-    // Protected routes (require a valid JWT)
-    Route::middleware('auth:api')->group(function () {
-        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-        Route::get('/me', [AuthController::class, 'me'])->name('me');
+    // Protected routes (verify JWT & attach user via authenticateToken middleware)
+    Route::middleware('authenticate.token')->group(function () {
+        // Accessible by any authenticated role
+        Route::middleware('authorize.roles:ADMIN,HR,EMPLOYEE')->group(function () {
+            Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+            Route::get('/me', [AuthController::class, 'me'])->name('me');
 
-        Route::apiResource('employees', EmployeeController::class)->except(['destroy']);
-        Route::patch('/employees/{employee}/deactivate', [EmployeeController::class, 'deactivate'])
-            ->name('employees.deactivate');
-        Route::patch('/employees/{employee}/reactivate', [EmployeeController::class, 'reactivate'])
-            ->withTrashed()
-            ->name('employees.reactivate');
-        Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])
-            ->withTrashed()
-            ->name('employees.destroy');
+            Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+            Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+        });
+
+        // Accessible by ADMIN and HR only
+        Route::middleware('authorize.roles:ADMIN,HR')->group(function () {
+            Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+            Route::match(['put', 'patch'], '/employees/{employee}', [EmployeeController::class, 'update'])
+                ->name('employees.update');
+            Route::patch('/employees/{employee}/deactivate', [EmployeeController::class, 'deactivate'])
+                ->name('employees.deactivate');
+            Route::patch('/employees/{employee}/reactivate', [EmployeeController::class, 'reactivate'])
+                ->withTrashed()
+                ->name('employees.reactivate');
+        });
+
+        // Accessible by ADMIN only
+        Route::middleware('authorize.roles:ADMIN')->group(function () {
+            Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])
+                ->withTrashed()
+                ->name('employees.destroy');
+        });
     });
 });

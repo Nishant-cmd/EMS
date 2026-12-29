@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AuthenticateToken;
+use App\Http\Middleware\AuthorizeRoles;
 use App\Http\Middleware\CorsMiddleware;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ValidateInputMiddleware;
@@ -26,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'validate.input' => ValidateInputMiddleware::class,
+            'authenticate.token' => AuthenticateToken::class,
+            'authorize.roles' => AuthorizeRoles::class,
         ]);
 
         $middleware->redirectGuestsTo(
