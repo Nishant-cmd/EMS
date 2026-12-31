@@ -159,3 +159,52 @@ it('logs out and invalidates the current token', function () {
 it('rejects logout without a valid token', function () {
     post(route('api.v1.logout'))->assertUnauthorized();
 });
+
+it('rejects expired JWT access tokens with 401', function () {
+    $loginResponse = post(route('api.v1.login'), [
+        'email' => 'test@example.com',
+        'password' => 'password',
+    ])->assertOk();
+
+    $accessToken = $loginResponse->json('access_token');
+
+    $this->travel(16)->minutes();
+
+    withToken($accessToken)
+        ->get(route('api.v1.me'))
+        ->assertUnauthorized()
+        ->assertJson(['error' => 'Token has expired.']);
+});
+
+it('refreshes using refresh_token body even when an expired bearer token is present', function () {
+    $loginResponse = post(route('api.v1.login'), [
+        'email' => 'test@example.com',
+        'password' => 'password',
+    ])->assertOk();
+
+    $expiredAccessToken = $loginResponse->json('access_token');
+    $refreshToken = $loginResponse->json('refresh_token');
+
+    $this->travel(16)->minutes();
+
+    withToken($expiredAccessToken)
+        ->postJson(route('api.v1.refresh'), [
+            'refresh_token' => $refreshToken,
+        ])
+        ->assertOk()
+        ->assertJsonStructure(['access_token']);
+});
+
+it('normalizes email case during registration and login', function () {
+    post(route('api.v1.register'), [
+        'name' => 'Case User',
+        'email' => 'Case.User@Example.COM',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ])->assertCreated();
+
+    post(route('api.v1.login'), [
+        'email' => 'case.user@example.com',
+        'password' => 'password123',
+    ])->assertOk();
+});
