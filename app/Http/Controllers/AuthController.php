@@ -31,7 +31,9 @@ class AuthController extends Controller
      */
     public function register(Request $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
+        $email = strtolower($request->string('email')->toString());
+
+        $validator = Validator::make(array_merge($request->all(), ['email' => $email]), [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
@@ -43,7 +45,7 @@ class AuthController extends Controller
 
         $user = User::create([
             'name' => $request->string('name')->toString(),
-            'email' => $request->string('email')->toString(),
+            'email' => $email,
             'password' => Hash::make($request->string('password')->toString()),
             'role' => UserRole::Employee,
         ]);
@@ -70,7 +72,10 @@ class AuthController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $credentials = $request->only('email', 'password');
+        $credentials = [
+            'email' => strtolower($request->string('email')->toString()),
+            'password' => $request->string('password')->toString(),
+        ];
         $accessTtl = (int) config('jwt.ttl', 15);
         $refreshTtl = (int) config('jwt.refresh_ttl', 10080);
 
@@ -127,7 +132,7 @@ class AuthController extends Controller
             JWTAuth::factory()->setTTL($accessTtl);
 
             $refreshToken = $request->input('refresh_token');
-            if (is_string($refreshToken) && $refreshToken !== '' && ! $request->bearerToken()) {
+            if (is_string($refreshToken) && $refreshToken !== '') {
                 $token = JWTAuth::setToken($refreshToken)->refresh();
             } else {
                 $token = JWTAuth::parseToken()->refresh();
