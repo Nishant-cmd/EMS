@@ -4,7 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EmployeeController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->name('api.v1.')->middleware('validate.input')->group(function () {
+Route::prefix('v1')->name('api.v1.')->middleware(['global.error', 'validate.input'])->group(function () {
     // Health check (versioned API endpoint)
     Route::get('/health', function () {
         return response()->json(['status' => 'ok']);

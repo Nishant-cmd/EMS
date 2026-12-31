@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthenticateToken;
 use App\Http\Middleware\AuthorizeRoles;
 use App\Http\Middleware\CorsMiddleware;
+use App\Http\Middleware\GlobalErrorHandlingMiddleware;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ValidateInputMiddleware;
 use Illuminate\Foundation\Application;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(CorsMiddleware::class);
 
         $middleware->alias([
+            'global.error' => GlobalErrorHandlingMiddleware::class,
             'validate.input' => ValidateInputMiddleware::class,
             'authenticate.token' => AuthenticateToken::class,
             'authorize.roles' => AuthorizeRoles::class,
@@ -40,4 +42,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return GlobalErrorHandlingMiddleware::renderException($request, $e);
+            }
+
+            return null;
+        });
     })->create();
