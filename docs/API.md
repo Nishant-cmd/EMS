@@ -43,7 +43,21 @@ Protected routes additionally pass through:
 
 ---
 
-## Preparation for Attendance & Leave APIs
+## Attendance Endpoints
+
+| Method | Endpoint | Roles | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/attendances/clock-in` | `ADMIN,HR,EMPLOYEE` | Clock in for today (records timestamp, IP, device info; prevents duplicate same-day clock-in) |
+| `POST` | `/api/v1/attendances/clock-out` | `ADMIN,HR,EMPLOYEE` | Clock out for today and compute `total_hours` |
+| `GET` | `/api/v1/attendances` | `ADMIN,HR,EMPLOYEE` | Paginated list with `employee_id`, `date`, `from_date`, `to_date`, `status` filters |
+| `GET` | `/api/v1/attendances/summary/daily` | `ADMIN,HR,EMPLOYEE` | Daily attendance counts (`date` optional, defaults to today) |
+| `GET` | `/api/v1/attendances/summary/monthly` | `ADMIN,HR,EMPLOYEE` | Monthly per-employee `present_count`, `late_count`, `absent_count`, `half_day_count`, `total_hours` (`month=YYYY-MM`, `employee_id` optional) |
+| `GET` | `/api/v1/attendances/{attendance}` | `ADMIN,HR,EMPLOYEE` | Get single attendance record |
+| `POST` | `/api/v1/attendances/manual` | `ADMIN,HR` | Manual attendance entry / correction (`201` created or `200` updated) |
+
+---
+
+## Preparation for Leave APIs
 
 Upcoming Attendance and Leave modules can plug directly into the existing middleware and route structure:
 - Wrap endpoints in `Route::middleware('authenticate.token')` inside the `/api/v1` group (`global.error` + `validate.input` already applied).
