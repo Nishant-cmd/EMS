@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EmployeeController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,13 @@ Route::prefix('v1')->name('api.v1.')->middleware(['global.error', 'validate.inpu
 
             Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
             Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+
+            Route::post('/attendances/clock-in', [AttendanceController::class, 'clockIn'])->name('attendances.clock-in');
+            Route::post('/attendances/clock-out', [AttendanceController::class, 'clockOut'])->name('attendances.clock-out');
+            Route::get('/attendances', [AttendanceController::class, 'index'])->name('attendances.index');
+            Route::get('/attendances/summary/daily', [AttendanceController::class, 'dailySummary'])->name('attendances.summary.daily');
+            Route::get('/attendances/summary/monthly', [AttendanceController::class, 'monthlySummary'])->name('attendances.summary.monthly');
+            Route::get('/attendances/{attendance}', [AttendanceController::class, 'show'])->name('attendances.show');
         });
 
         // Accessible by ADMIN and HR only
@@ -36,6 +44,8 @@ Route::prefix('v1')->name('api.v1.')->middleware(['global.error', 'validate.inpu
             Route::patch('/employees/{employee}/reactivate', [EmployeeController::class, 'reactivate'])
                 ->withTrashed()
                 ->name('employees.reactivate');
+
+            Route::post('/attendances/manual', [AttendanceController::class, 'manualEntry'])->name('attendances.manual');
         });
 
         // Accessible by ADMIN only
